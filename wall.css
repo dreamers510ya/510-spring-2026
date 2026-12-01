@@ -79,7 +79,10 @@
 @keyframes wPop { 0% { filter: brightness(2.2); } 100% { filter: none; } }
 
 /* 主視覺待機（控制台切換）：整面主視覺，只留 QR code */
-.wall.is-kv { background: url("assets/kv_full.webp?v=2") center / cover no-repeat, var(--w-red); }
+.wall.is-kv { background: url("assets/kv_full.webp?v=2") center / cover no-repeat, var(--w-red);
+  /* 一般投影機（1920×1080）用剛好的 1920 版；Mac Retina 等高解析螢幕自動改用 4K 版 */
+  background-image: -webkit-image-set(url("assets/kv_full.webp?v=2") 1x, url("assets/kv_full_4k.webp") 2x);
+  background-image: image-set(url("assets/kv_full.webp?v=2") 1x, url("assets/kv_full_4k.webp") 2x); }
 .wall.is-kv .w-head, .wall.is-kv .w-stage { visibility: hidden; }
 
 /* 開始投影 */
@@ -99,7 +102,10 @@
 .w-start-note { margin: 0; font-size: 16px; line-height: 1.6; color: rgba(255, 241, 214, .8); }
 
 /* 尚無照片：整面顯示活動主視覺 */
-.wall.is-empty { background: url("assets/kv_full.webp?v=2") center / cover no-repeat, var(--w-red); }
+.wall.is-empty { background: url("assets/kv_full.webp?v=2") center / cover no-repeat, var(--w-red);
+  /* 一般投影機（1920×1080）用剛好的 1920 版；Mac Retina 等高解析螢幕自動改用 4K 版 */
+  background-image: -webkit-image-set(url("assets/kv_full.webp?v=2") 1x, url("assets/kv_full_4k.webp") 2x);
+  background-image: image-set(url("assets/kv_full.webp?v=2") 1x, url("assets/kv_full_4k.webp") 2x); }
 .wall.is-empty .w-head { visibility: hidden; }
 .wall.is-empty .w-empty { place-content: end center; padding-bottom: 6vh; }
 .wall.is-empty .w-empty .big { display: none; }
