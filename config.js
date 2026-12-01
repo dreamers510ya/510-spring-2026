@@ -5,7 +5,7 @@
 window.PB_CONFIG = window.PB_CONFIG || {
   // 活動代號：照片會存在 events/{eventId}/photos 底下。
   // 彩排請用 "rehearsal"，正式活動當天改成 "spring-2026"，彩排照片就不會混進大合照。
-  eventId: "spring-2026",
+  eventId: "rehearsal",
 
   // 相框與大螢幕上的文字
   title: "一起夢想 · 作伙迎春團圓",
