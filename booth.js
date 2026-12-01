@@ -153,6 +153,7 @@
     $("dockLive").hidden = still;
     $("dockStill").hidden = !still;
     $("btnTimer").hidden = still;
+    $("btnHome").hidden = !still;
     $("btnFlip").hidden = !S.liveAllowed;
     $("dockLive").classList.toggle("no-live", !S.liveAllowed);
     $("result").hidden = !still;
@@ -164,7 +165,7 @@
     if (mode !== "live") $("lens").hidden = true; else if (typeof syncLens === "function") syncLens();
     if (!still && !$("stkPanel").hidden) setTab("frame");
     for (const id of ["video", "tint", "vig"]) $(id).hidden = still;
-    $("studioTitle").textContent = still ? "完成" : (S.facing === "user" ? "前鏡頭" : "後鏡頭");
+    $("studioTitle").textContent = still ? "你的照片" : (S.facing === "user" ? "前鏡頭" : "後鏡頭");
     window.scrollTo(0, 0);
   }
 
@@ -299,9 +300,14 @@
     { id: "p-zuohuo", cat: "word", name: "作伙迎春", src: "assets/stk_p-zuohuo.webp" },
     { id: "p-aixin", cat: "word", name: "愛心滿滿", src: "assets/stk_p-aixin.webp" },
     { id: "p-chengzhen", cat: "word", name: "夢想成真", src: "assets/stk_p-chengzhen.webp" },
+    // 微型社福吉祥話：用程式畫出和上面相同風格的貼紙（不需要另外出圖）
+    { id: "t-94zan", cat: "word", name: "微型社福94讚", text: "微型社福94讚" },
+    { id: "t-bugudan", cat: "word", name: "公益路上不孤單", text: "公益路上不孤單" },
+    { id: "t-xinkule", cat: "word", name: "助人工作者辛苦了", text: "助人工作者辛苦了" },
+    { id: "t-weiguang", cat: "word", name: "微光匯聚", text: "微光匯聚" },
     { id: "i-yang1", cat: "icon", name: "小羊", src: "assets/stk_i-yang1.webp" },
     { id: "i-yang2", cat: "icon", name: "小羊捧紅包", src: "assets/stk_i-yang2.webp" },
-    { id: "i-yang3", cat: "icon", name: "小羊比讚", src: "assets/stk_i-yang3.webp" },
+    { id: "i-yang3", cat: "icon", name: "小羊比YA", src: "assets/stk_i-yang3.webp?v=2" },
     { id: "i-hongbao", cat: "icon", name: "紅包", src: "assets/stk_i-hongbao.webp" },
     { id: "i-hongbao3", cat: "icon", name: "紅包三連", src: "assets/stk_i-hongbao3.webp" },
     { id: "i-yuanbao", cat: "icon", name: "金元寶", src: "assets/stk_i-yuanbao.webp" },
@@ -313,19 +319,67 @@
     { id: "i-cloud", cat: "icon", name: "祥雲", src: "assets/stk_i-cloud.webp" },
     { id: "i-sparkle", cat: "icon", name: "金光", src: "assets/stk_i-sparkle.webp" }
   ];
+  // 文字貼紙：米白膠囊底、紅框、愛心、思源宋體紅字（比照美編做的吉祥話貼紙）
+  async function textStickerSrc(text) {
+    try { if (document.fonts && document.fonts.load) await Promise.race([document.fonts.load(`900 120px "Noto Serif TC"`, text), sleep(2500)]); } catch (e) {}
+    const FS = 120, H = 229, font = `900 ${FS}px "Noto Serif TC", "Songti TC", "PMingLiU", serif`;
+    const cv = document.createElement("canvas"), x = cv.getContext("2d");
+    x.font = font;
+    const tw = x.measureText(text).width, HEART = 96, GAP = 26, PADL = 70, PADR = 74;
+    const W = Math.ceil(PADL + HEART + GAP + tw + PADR);
+    cv.width = W; cv.height = H;
+    const pill = (l, t, r, b) => { const rad = (b - t) / 2; x.beginPath(); x.moveTo(l + rad, t); x.lineTo(r - rad, t); x.arc(r - rad, t + rad, rad, -Math.PI / 2, Math.PI / 2); x.lineTo(l + rad, b); x.arc(l + rad, t + rad, rad, Math.PI / 2, Math.PI * 1.5); x.closePath(); };
+    // 白色外框＋陰影
+    x.save(); x.shadowColor = "rgba(90, 20, 8, .28)"; x.shadowBlur = 14; x.shadowOffsetY = 6;
+    pill(8, 8, W - 8, H - 20); x.fillStyle = "#fff"; x.fill(); x.restore();
+    // 紅框
+    pill(19, 19, W - 19, H - 31); x.fillStyle = "#d4371f"; x.fill();
+    // 米白漸層底
+    pill(27, 27, W - 27, H - 39);
+    const g = x.createLinearGradient(0, 27, 0, H - 39); g.addColorStop(0, "#fff9f1"); g.addColorStop(1, "#fbe7d0"); x.fillStyle = g; x.fill();
+    // 內側細線
+    pill(34, 34, W - 34, H - 46); x.strokeStyle = "rgba(240, 160, 130, .55)"; x.lineWidth = 2; x.stroke();
+    // 愛心
+    const hx = PADL + HEART / 2, hy = (H - 12) / 2 + 2, s = HEART / 2;
+    x.save(); x.translate(hx, hy);
+    x.beginPath(); x.moveTo(0, s * .78);
+    x.bezierCurveTo(-s * 1.15, -s * .05, -s * .62, -s * .95, 0, -s * .42);
+    x.bezierCurveTo(s * .62, -s * .95, s * 1.15, -s * .05, 0, s * .78); x.closePath();
+    const hg = x.createRadialGradient(-s * .3, -s * .35, s * .1, 0, 0, s * 1.1); hg.addColorStop(0, "#ff7a5a"); hg.addColorStop(1, "#d9301c");
+    x.fillStyle = hg; x.fill(); x.restore();
+    // 文字
+    x.font = font; x.fillStyle = "#c22f1c"; x.textBaseline = "middle";
+    x.fillText(text, PADL + HEART + GAP, hy + 4);
+    return cv.toDataURL("image/png");
+  }
   const stkImgs = new Map();
+  async function stkSrc(def) {
+    if (!def.src && def.text) def.src = await textStickerSrc(def.text);
+    return def.src;
+  }
   function loadStk(def) {
-    if (!stkImgs.has(def.id)) stkImgs.set(def.id, new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = def.src; }));
+    if (!stkImgs.has(def.id)) stkImgs.set(def.id, stkSrc(def).then(src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; })));
     return stkImgs.get(def.id);
   }
   S.stickers = []; S.stkSel = 0; S.stkEditing = false;
   let stkSeq = 0, stkCat = "word";
   function buildStkGrid() {
     const g = $("stkGrid"); g.textContent = "";
+    $("stkWrite").hidden = true;
+    if (stkCat === "word") {
+      const b = document.createElement("button"); b.type = "button"; b.className = "stk-pick stk-pick-write";
+      b.innerHTML = '<span aria-hidden="true">＋</span>自己寫';
+      b.addEventListener("click", () => {
+        const w = $("stkWrite"); w.hidden = !w.hidden;
+        if (!w.hidden) { $("stkTextMsg").textContent = ""; $("stkTextMsg").className = "stk-write-msg"; setTimeout(() => $("stkText").focus(), 30); }
+      });
+      g.appendChild(b);
+    }
     for (const def of STICKERS.filter(d => d.cat === stkCat)) {
       const b = document.createElement("button"); b.type = "button"; b.className = "stk-pick";
       b.setAttribute("aria-label", "加入貼紙：" + def.name);
-      const im = document.createElement("img"); im.src = def.src; im.alt = ""; im.decoding = "async"; im.draggable = false;
+      const im = document.createElement("img"); im.alt = ""; im.decoding = "async"; im.draggable = false;
+      if (def.src) im.src = def.src; else stkSrc(def).then(src => { im.src = src; });
       b.appendChild(im); b.addEventListener("click", () => addSticker(def));
       g.appendChild(b);
     }
@@ -335,10 +389,28 @@
     document.querySelectorAll(".stk-cats [data-cat]").forEach(x => x.setAttribute("aria-selected", String(x === b)));
     buildStkGrid(); $("stkGrid").scrollLeft = 0;
   }));
+  // 自己寫：8 個字以內，套用不當字詞過濾
+  let customN = 0;
+  async function addCustomSticker() {
+    const msg = (t, k) => { $("stkTextMsg").textContent = t; $("stkTextMsg").className = "stk-write-msg" + (k ? " " + k : ""); };
+    const text = $("stkText").value.trim().replace(/\s+/g, " ");
+    if (!text) { msg("請先輸入想寫的話", "err"); return; }
+    if ([...text].length > 8) { msg("最多 8 個字，再精簡一點吧", "err"); return; }
+    const why = window.PBWords ? window.PBWords.blockedBy(text, blocked) : "";
+    if (why) { msg(why === "請輸入一個詞" ? "請先輸入想寫的話" : why.replace("出現在大螢幕", "放在照片上"), "err"); return; }
+    $("stkTextOk").disabled = true;
+    try {
+      await addSticker({ id: "c-" + (++customN), cat: "word", name: text, text });
+      $("stkText").value = ""; msg("已加到照片上，可以拖曳調整位置", "ok");
+    } finally { $("stkTextOk").disabled = false; }
+  }
+  $("stkTextOk").addEventListener("click", addCustomSticker);
+  $("stkText").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); addCustomSticker(); } });
   async function addSticker(def) {
     let im; try { im = await loadStk(def); } catch (e) { return; }
     const n = S.stickers.length, j = (n % 5) * 36 - 72;
-    const w = def.cat === "word" ? (im.naturalWidth > im.naturalHeight * 1.6 ? 560 : im.naturalHeight > im.naturalWidth * 1.6 ? 170 : 340) : 300;
+    const ar0 = im.naturalWidth / im.naturalHeight;
+    const w = def.text ? Math.min(860, Math.round(185 * ar0)) : def.cat === "word" ? (ar0 > 1.6 ? 560 : ar0 < 1 / 1.6 ? 170 : 340) : 300;
     const st = { uid: ++stkSeq, def, x: R.W / 2 + j, y: R.H * .42 + j, w, rot: 0, ar: im.naturalHeight / im.naturalWidth };
     S.stickers.push(st); S.stkSel = st.uid;
     renderStkLayer(); syncStkUI();
@@ -353,7 +425,7 @@
     const layer = $("stkLayer"); layer.textContent = "";
     for (const st of S.stickers) {
       const el = document.createElement("div"); el.className = "stk-item" + (st.uid === S.stkSel ? " sel" : ""); el.dataset.uid = st.uid;
-      const im = document.createElement("img"); im.src = st.def.src; im.alt = st.def.name; im.draggable = false;
+      const im = document.createElement("img"); im.src = st.def.src || ""; im.alt = st.def.name; im.draggable = false;
       el.appendChild(im);
       if (st.uid === S.stkSel) {
         const del = document.createElement("button"); del.type = "button"; del.className = "stk-del"; del.setAttribute("aria-label", "刪除貼紙"); del.textContent = "×";
@@ -596,7 +668,7 @@
   }
 
   function setSource(src) {
-    S.source = src; S.uploaded = false; S.blob = null;
+    S.source = src; S.uploaded = false; S.saved = false; S.blob = null;
     S.stickers = []; S.stkSel = 0;
     if (S.stkEditing || !$("stkPanel").hidden) { S.stkEditing = false; setTab("frame"); }
     S.view = { zoom: 1, dx: 0, dy: 0 }; S.adjusting = false;
@@ -789,6 +861,7 @@
       try {
         if (navigator.canShare({ files: [file] })) {
           await navigator.share({ files: [file], text: cfg.hashtags });
+          S.saved = true;
           return;
         }
       } catch (e) {
@@ -796,12 +869,13 @@
       }
     }
     if (typeof window.PB_SAVE === "function") {
-      try { await window.PB_SAVE(S.blob, name); return; } catch (e) { console.warn(e); }
+      try { await window.PB_SAVE(S.blob, name); S.saved = true; return; } catch (e) { console.warn(e); }
     }
     try {
       const a = document.createElement("a");
       a.href = $("result").src; a.download = name;
       document.body.appendChild(a); a.click(); a.remove();
+      S.saved = true;
       $("saveHint").textContent = "如果沒有開始下載，請長按上方照片選擇「儲存影像」";
     } catch (e) {
       $("saveHint").textContent = "請長按上方照片選擇「儲存影像」";
@@ -825,9 +899,20 @@
       const ok = await store.ready;
       if (!ok) throw new Error(store.notReadyMsg || "上傳功能尚未啟用");
       if (S.adjusting) await endAdjust();
-      const img = R.thumbnail(isGrid() ? S.shots : firstShot(), filter(), isGrid() ? {} : S.view);
+      const src = isGrid() ? S.shots : firstShot(), opts = isGrid() ? {} : S.view;
+      const img = R.thumbnail(src, filter(), opts);                       // 大螢幕用小圖（400×500）
+      // 留存用：高畫質照片（800×1000）＋含相框與貼紙的完整成品，另存一份，不影響大螢幕載入速度
+      let hi = "", framed = "";
+      try {
+        hi = R.thumbnail(src, filter(), opts, 800, 420000);
+        if (S.baseCanvas) {
+          const full = await bakeStickers(S.baseCanvas);
+          let q = 0.85; framed = full.toDataURL("image/jpeg", q);
+          while (framed.length > 480000 && q > 0.45) { q -= 0.08; framed = full.toDataURL("image/jpeg", q); }
+        }
+      } catch (e) { console.warn(e); }
       const name = $("nameInput").value.trim().slice(0, 16);
-      await withTimeout(store.upload({ img, name }), 20000);
+      await withTimeout(store.upload({ img, name, hi, framed }), 30000);
       S.uploaded = true;
       btn.textContent = "已上傳";
       setStatus("上傳成功！抬頭找找你！", "ok");
@@ -860,8 +945,27 @@
   });
   $("btnTimer").addEventListener("click", () => {
     S.timer = S.timer === 0 ? 3 : S.timer === 3 ? 5 : 0;
-    $("btnTimer").textContent = S.timer ? `倒數 ${S.timer} 秒` : "倒數 關";
+    $("timerLbl").textContent = S.timer ? `倒數 ${S.timer} 秒` : "倒數 關";
+    $("btnTimer").setAttribute("aria-pressed", String(!!S.timer));
+    $("btnTimer").classList.toggle("on", !!S.timer);
   });
+  // 回首頁：照片還沒分享／下載、也還沒上傳時先提醒
+  function goHome() {
+    $("homeAsk").hidden = true;
+    stopCam();
+    if (S.stkEditing || !$("stkPanel").hidden) setTab("frame");
+    S.source = null; S.baseCanvas = null; S.blob = null; S.stickers = []; S.stkSel = 0;
+    resetShots();
+    show("home");
+  }
+  $("btnHome").addEventListener("click", () => {
+    if (S.saved || S.uploaded) { goHome(); return; }
+    $("homeAsk").hidden = false; $("homeAskNo").focus();
+  });
+  $("homeAskYes").addEventListener("click", goHome);
+  $("homeAskNo").addEventListener("click", () => { $("homeAsk").hidden = true; $("btnHome").focus(); });
+  $("homeAsk").addEventListener("click", e => { if (e.target === $("homeAsk")) $("homeAsk").hidden = true; });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("homeAsk").hidden) $("homeAsk").hidden = true; });
   $("btnBack").addEventListener("click", () => {
     if (S.mode === "still" && S.liveAllowed) { goLive(); return; }
     stopCam(); show("pick");

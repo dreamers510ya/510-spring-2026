@@ -146,6 +146,80 @@
     setControl({ hidden: (C().hidden || []).filter(x => x !== id) }, "已復原，照片會回到大螢幕");
   }
   $("ccMore").addEventListener("click", () => { limit += 60; drawGrid(); });
+
+  // ---------- 一鍵下載全部照片（ZIP） ----------
+  // 壓縮檔裡分三個資料夾：完整成品（含相框與貼紙）、高畫質照片（800×1000）、大螢幕小圖（400×500）
+  // 功能上線前上傳的照片只有大螢幕小圖
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function b64bytes(dataUrl) {
+    const s = atob(dataUrl.slice(dataUrl.indexOf(",") + 1)), a = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+    return a;
+  }
+  function makeZip(files) {               // files: [{name, data: Uint8Array, date: Date}]；不壓縮（照片本身已是 JPEG）
+    const enc = new TextEncoder(), parts = [], central = [];
+    let off = 0;
+    for (const f of files) {
+      const name = enc.encode(f.name), d = f.date || new Date(), crc = crc32(f.data), size = f.data.length;
+      const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+      const date = ((Math.max(1980, d.getFullYear()) - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+      h.setUint16(10, time, true); h.setUint16(12, date, true); h.setUint32(14, crc, true);
+      h.setUint32(18, size, true); h.setUint32(22, size, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+      parts.push(h, name, f.data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+      c.setUint16(12, time, true); c.setUint16(14, date, true); c.setUint32(16, crc, true);
+      c.setUint32(20, size, true); c.setUint32(24, size, true); c.setUint16(28, name.length, true);
+      c.setUint32(42, off, true);
+      central.push(c, name);
+      off += 30 + name.length + size;
+    }
+    const cdSize = central.reduce((s, x) => s + x.byteLength, 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+    e.setUint32(12, cdSize, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...central, e], { type: "application/zip" });
+  }
+  const pad = n => String(n).padStart(2, "0");
+  const safe = s => String(s || "").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 30);
+  async function downloadAll() {
+    const btn = $("ccDownload"), msg = t => { $("ccDlMsg").textContent = t; };
+    btn.disabled = true; msg("讀取照片中…");
+    try {
+      const list = await store.exportPhotos((n, t) => msg(`讀取高畫質照片 ${n}/${t}…`));
+      const hid = new Set(C().hidden || []), withHidden = $("ccDlHidden").checked;
+      const pick = list.filter(p => withHidden || !hid.has(p.id));
+      if (!pick.length) { msg("沒有可以下載的照片"); return; }
+      msg("打包中…");
+      const files = [], used = new Set();
+      let nHi = 0;
+      for (const p of pick) {
+        const d = new Date(p.ts || Date.now());
+        let base = `${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}_${safe(p.name) || "未署名"}${hid.has(p.id) ? "_已隱藏" : ""}`;
+        if (used.has(base)) base += "_" + p.id.slice(0, 4);
+        used.add(base);
+        const add = (folder, url) => { if (url && /^data:image\//.test(url)) files.push({ name: `${folder}/${base}.jpg`, data: b64bytes(url), date: d }); };
+        add("1_完整成品（含相框與貼紙）", p.framed);
+        add("2_高畫質照片", p.hi);
+        add("3_大螢幕小圖", p.img);
+        if (p.framed || p.hi) nHi++;
+      }
+      const blob = makeZip(files), now = new Date();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `510-${cfg.eventId}-照片-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}.zip`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      const mb = (blob.size / 1048576).toFixed(1);
+      msg(`已下載 ${pick.length} 張（${mb} MB）` + (nHi < pick.length ? `，其中 ${pick.length - nHi} 張只有大螢幕小圖` : ""));
+    } catch (e) {
+      msg("下載沒有成功：" + (e && e.message ? e.message : "請檢查網路或登入狀態"));
+    } finally { btn.disabled = false; }
+  }
+  $("ccDownload").addEventListener("click", downloadAll);
   document.querySelectorAll("[data-filter]").forEach(b => b.addEventListener("click", () => {
     filter = b.dataset.filter; limit = 60;
     document.querySelectorAll("[data-filter]").forEach(x => x.setAttribute("aria-selected", String(x === b)));

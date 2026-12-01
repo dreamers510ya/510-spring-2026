@@ -44,6 +44,10 @@
 .cc-card-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
 .cc-card h2 { font-size: 17px; }
 .cc-hint { font-size: 13px; color: var(--c-mute); margin: 0; }
+.cc-dl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.cc-dl-opt { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+.cc-dl-opt input { width: 18px; height: 18px; margin: 0; }
+.cc-dl-msg { font-size: 13px; color: var(--c-mute); }
 
 /* 畫面切換 */
 .cc-scenes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

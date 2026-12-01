@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">
 <meta name="robots" content="noindex">
 <style>[hidden]{display:none!important}html,body{height:100%;margin:0}</style>
-<link rel="stylesheet" href="console.css?v=0fa8d279">
+<link rel="stylesheet" href="console.css?v=c86a5638">
 </head>
 <body>
 <div class="cc" id="cc">
@@ -170,6 +170,11 @@
         </div>
       </div>
       <p class="cc-hint">「隱藏」立刻從大螢幕拿下，可隨時復原；「刪除」會從資料庫永久移除，無法復原。</p>
+      <div class="cc-dl">
+        <button type="button" class="cc-btn small primary" id="ccDownload">下載全部照片（ZIP）</button>
+        <label class="cc-dl-opt"><input type="checkbox" id="ccDlHidden"> 包含已隱藏的照片</label>
+        <span class="cc-dl-msg" id="ccDlMsg" role="status"></span>
+      </div>
       <button type="button" class="cc-btn small danger" id="ccDelHidden" hidden>永久刪除全部已隱藏照片</button>
       <div class="cc-grid" id="ccGrid"></div>
       <p class="cc-empty" id="ccEmpty">還沒有照片。來賓上傳後會出現在這裡。</p>
@@ -192,10 +197,10 @@
   <div class="cc-toast" id="ccToast" role="status" hidden><span id="ccToastT"></span><button type="button" class="cc-link" id="ccToastUndo" hidden>復原</button></div>
 </div>
 
-<script src="config.js?v=2bf9b301"></script>
+<script src="config.js?v=0d7aa530"></script>
 <script src="words.js?v=8080ff9b"></script>
-<script src="console.js?v=1400c753"></script>
-<script type="module" src="store-firebase.js?v=d43b0d65"></script>
+<script src="console.js?v=10ee9a15"></script>
+<script type="module" src="store-firebase.js?v=006bec77"></script>
 <script>window.PBConsole.start();</script>
 </body>
 </html>

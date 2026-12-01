@@ -321,7 +321,7 @@
   }
 
   /** 給大合照的縮圖（不含相框，4:5）；四格拍貼會拼成 2x2 */
-  function thumbnail(src, filter, opts = {}, w = 400) {
+  function thumbnail(src, filter, opts = {}, w = 400, maxLen = 150000) {
     const h = Math.round(w * 1.25);
     const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
     const ctx = cv.getContext("2d");
@@ -332,8 +332,8 @@
     } else {
       drawPhoto(ctx, Array.isArray(src) ? src.find(Boolean) : src, { x: 0, y: 0, w, h }, filter, opts);
     }
-    let q = 0.74, url = cv.toDataURL("image/jpeg", q);
-    while (url.length > 150000 && q > 0.4) { q -= 0.08; url = cv.toDataURL("image/jpeg", q); }
+    let q = w > 400 ? 0.86 : 0.74, url = cv.toDataURL("image/jpeg", q);
+    while (url.length > maxLen && q > 0.4) { q -= 0.08; url = cv.toDataURL("image/jpeg", q); }
     return url;
   }
 

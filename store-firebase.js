@@ -38,7 +38,26 @@ window.PBStore = {
   notReadyMsg: "管理員尚未完成 Firebase 設定（config.js）",
   async upload(p) {
     if (!ok) throw new Error(this.notReadyMsg);
-    await addDoc(col, { img: p.img, name: p.name || "", ts: serverTimestamp() });
+    const ref = await addDoc(col, { img: p.img, name: p.name || "", ts: serverTimestamp() });
+    // 留存用原圖另存在 originals（大螢幕不讀這裡）。存不成功不影響來賓上傳（例如規則還沒開放）
+    if (p.hi || p.framed) {
+      try {
+        await setDoc(doc(db, "events", cfg.eventId, "originals", ref.id), { hi: p.hi || "", framed: p.framed || "", name: p.name || "", ts: serverTimestamp() });
+      } catch (e) { console.warn("高畫質原圖沒有存成功（請確認 Firestore 規則已開放 originals）", e); }
+    }
+  },
+  // 控制台下載用：一次讀出全部照片（含留存用原圖）
+  async exportPhotos(onProgress) {
+    if (!ok) throw new Error(this.notReadyMsg);
+    const snap = await getDocs(query(col, orderBy("ts", "asc")));
+    const list = snap.docs.map(d => { const x = d.data(); return { id: d.id, img: x.img || "", name: x.name || "", ts: x.ts && x.ts.toMillis ? x.ts.toMillis() : 0, hi: "", framed: "" }; });
+    let done = 0;
+    try {
+      const os = await getDocs(collection(db, "events", cfg.eventId, "originals"));
+      const map = new Map(os.docs.map(d => [d.id, d.data()]));
+      for (const p of list) { const o = map.get(p.id); if (o) { p.hi = o.hi || ""; p.framed = o.framed || ""; } if (onProgress) onProgress(++done, list.length); }
+    } catch (e) { console.warn("讀不到高畫質原圖，只下載大螢幕小圖", e); }
+    return list;
   },
   subscribe(onAdd, onRemove, onError) {
     if (!ok) { onError("尚未設定 Firebase：請依部署手冊填寫 config.js。"); return () => {}; }
@@ -104,6 +123,7 @@ window.PBStore = {
   async deletePhoto(id) {
     if (!ok) throw new Error(this.notReadyMsg);
     await deleteDoc(doc(col, id));
+    await deleteDoc(doc(db, "events", cfg.eventId, "originals", id)).catch(() => {});
   },
   watchControl(cb) {
     if (!ok) { cb({}); return () => {}; }
