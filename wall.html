@@ -7,7 +7,7 @@
 <title>一起夢想 作伙迎春團圓｜大螢幕</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">
 <link rel="stylesheet" href="booth.css?v=8b84ee61">
-<link rel="stylesheet" href="wall.css?v=7c18967f">
+<link rel="stylesheet" href="wall.css?v=70cb872a">
 </head>
 <body>
 <div class="wall" id="wall">
@@ -18,10 +18,10 @@
 
   <main class="w-stage" id="wStage">
     <div class="w-pages" id="wPages"></div>
-    <div class="w-mosaic" id="wMosaic" hidden><div class="w-board" id="wBoard"><canvas class="w-glyph" id="wGlyph" hidden></canvas></div></div>
-    <div class="w-names" id="wNames" hidden>
-      <span class="w-names-tag">入鏡夥伴</span>
-      <div class="w-names-box"><div class="w-names-track" id="wNamesTrack"></div></div>
+    <div class="w-mosaic" id="wMosaic" hidden><div class="w-board" id="wBoard"></div></div>
+    <div class="w-names w-tick" id="wNames" hidden>
+      <span class="w-tick-tag">入鏡夥伴</span>
+      <div class="w-tick-box"><div class="w-tick-track" id="wNamesTrack"></div></div>
     </div>
     <div class="w-empty" id="wEmpty">
       <p class="big">大合照等你入鏡</p>
@@ -31,9 +31,9 @@
       <div class="w-cq-wrap"><span class="w-cq-tag">現場提問</span><h2 class="w-cq" id="wCq"></h2></div>
       <div class="w-cwords" id="wCwords"></div>
       <p class="w-cwait" id="wCwait">拿起手機掃描 QR code，在首頁點「現場提問」回答</p>
-      <div class="w-cfeed" id="wCfeed" hidden>
-        <span class="w-cfeed-tag">最新回應</span>
-        <div class="w-cfeed-list" id="wCfeedList" aria-live="polite"></div>
+      <div class="w-cfeed w-tick" id="wCfeed" hidden>
+        <span class="w-tick-tag">最新回應</span>
+        <div class="w-tick-box"><div class="w-tick-track" id="wCfeedTrack"></div></div>
       </div>
       <p class="w-cn"><b id="wCn">0</b> 則回應</p>
     </div>
@@ -85,7 +85,7 @@
 <script src="qrcode.js?v=6e6189e2"></script>
 <script src="words.js?v=8080ff9b"></script>
 <script src="render.js?v=c09a9665"></script>
-<script src="wall.js?v=35b43da1"></script>
+<script src="wall.js?v=bbb710e6"></script>
 <script type="module" src="store-firebase.js?v=006bec77"></script>
 <script>window.PBWall.start();</script>
 </body>

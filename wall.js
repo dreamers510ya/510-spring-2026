@@ -42,7 +42,7 @@
   const visible = () => [...photos.values()].filter(p => !hidden.has(p.id)).sort((a, b) => a.ts - b.ts);
   const stageSize = () => { const r = $("wStage").getBoundingClientRect(); return { W: Math.max(200, r.width), H: Math.max(150, r.height) }; };
   const mosaicSize = () => { const r = $("wMosaic").getBoundingClientRect(); return r.width ? { W: Math.max(200, r.width), H: Math.max(150, r.height) } : stageSize(); };
-  // 文字模式至少要有這麼多格，字形才看得出來（照片不夠的格子用淡金色方塊）
+  // 文字模式至少要有這麼多格，字形才看得出來（照片不夠時用重複照片補滿）
   const textMin = () => 200 + 110 * Math.max(0, [...String(set.shapeText || "")].length - 1);
 
   // ---------- 計數 ----------
@@ -115,24 +115,6 @@
     ctx.font = `900 ${100 * k}px "Noto Serif TC", "Songti TC", serif`;
     ctx.fillText(text, mw / 2, mh / 2 + ((asc - desc) * k) / 2);
   }
-  function paintGlyph(W, H) {
-    const g = $("wGlyph");
-    const on = set.mode === "mosaic" && set.shape === "text" && !!set.shapeText;
-    g.hidden = !on; if (!on) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const key = `${set.shapeText}|${Math.round(W)}x${Math.round(H)}|${dpr}`;
-    if (g.dataset.key === key) return;
-    g.dataset.key = key;
-    g.width = Math.round(W * dpr); g.height = Math.round(H * dpr);
-    g.style.width = W + "px"; g.style.height = H + "px";
-    const ctx = g.getContext("2d");
-    ctx.clearRect(0, 0, g.width, g.height);
-    ctx.save(); ctx.scale(dpr, dpr);
-    ctx.shadowColor = "rgba(255, 214, 140, .45)"; ctx.shadowBlur = Math.max(10, W * .012);
-    ctx.fillStyle = "rgba(255, 228, 170, .22)";
-    drawShapeText(ctx, set.shapeText, W, H);
-    ctx.restore();
-  }
   function buildMask(shape, text, W, H) {
     if (shape === "rect") return () => true;
     const mw = 320, mh = Math.max(40, Math.round(320 * H / W));
@@ -194,15 +176,13 @@
     const vis = visible(), N = vis.length;
     const { W, H } = mosaicSize();
     const key = `${set.shape}|${set.shapeText}|${Math.round(W)}x${Math.round(H)}`;
-    const fill = set.shape === "text";          // 文字模式：照片不夠時用淡金色方塊，不重複照片
-    const target = Math.max(N, set.shape === "rect" ? 24 : fill ? textMin() : 90);
+    const target = Math.max(N, set.shape === "rect" ? 24 : set.shape === "text" ? textMin() : 90);
     if (!layout || layout.key !== key || layout.cells.length < target) layout = computeLayout(target);
     const board = $("wBoard");
     board.style.width = W + "px"; board.style.height = H + "px";
     board.style.setProperty("--tw", layout.tw + "px");
     board.style.setProperty("--th", layout.th + "px");
     board.style.setProperty("--pad", (layout.tw > 40 ? 2 : 1) + "px");
-    paintGlyph(W, H);
     const C = N ? layout.cells.length : 0;
     while (tiles.length < C) {
       const t = document.createElement("div"); t.className = "t";
@@ -215,14 +195,6 @@
       const cell = layout.cells[j], t = tiles[j];
       t.style.transform = `translate(${cell.x}px, ${cell.y}px)`;
       t.dataset.j = j;
-      if (fill && j >= N) {           // 還沒有照片的格子
-        t.classList.add("ph"); t.classList.remove("echo", "new");
-        t.dataset.id = ""; t.dataset.hi = "0";
-        if (t.firstChild.getAttribute("src")) t.firstChild.removeAttribute("src");
-        t.lastChild.textContent = ""; t.lastChild.hidden = true;
-        continue;
-      }
-      t.classList.remove("ph");
       const p = vis[j < N ? j : j % N];
       t.dataset.id = p.id;
       t.classList.toggle("echo", j >= N);
@@ -238,24 +210,23 @@
   }
 
   // ---------- 入鏡夥伴跑馬燈 ----------
-  let namesKey = "";
-  function renderNames() {
-    const seen = new Set(), list = [];
-    for (const p of visible().reverse()) { const n = (p.name || "").trim(); if (n && !seen.has(n)) { seen.add(n); list.push(n); } }
-    const on = set.mode === "mosaic" && set.names && list.length > 0;
-    $("wNames").hidden = !on;
-    const was = $("wall").classList.contains("has-names");
-    $("wall").classList.toggle("has-names", on);
-    if (was !== on) layout = null;              // 跑馬燈出現／消失時，大合照重新排版
-    if (!on) { namesKey = ""; return; }
+  // 跑馬燈：內容放不下時由右往左連續捲動；資料更新時等目前這一圈跑完才換，畫面不會跳
+  function ticker(track, list) {
     const key = list.join("\u0001");
-    if (key === namesKey) return;
-    namesKey = key;
-    const track = $("wNamesTrack"), box = track.parentElement;
+    if (track.dataset.key === key) return;
+    track.dataset.key = key;
+    if (track.classList.contains("run")) { track._pending = list; return; }
+    fillTicker(track, list);
+  }
+  function fillTicker(track, list) {
+    const box = track.parentElement;
+    track._pending = null;
     track.classList.remove("run"); track.textContent = "";
     const add = () => list.forEach(n => { const s = document.createElement("span"); s.textContent = n; track.appendChild(s); });
     add();
+    const token = track._token = (track._token || 0) + 1;   // 短時間內連續更新時，只處理最後一次
     requestAnimationFrame(() => {
+      if (token !== track._token) return;
       const fits = track.scrollWidth <= box.clientWidth;
       box.classList.toggle("fit", fits);
       if (fits) return;
@@ -265,6 +236,21 @@
       track.style.setProperty("--dur", Math.max(12, (one + gap) / 70) + "s");
       track.classList.add("run");
     });
+  }
+  for (const id of ["wNamesTrack", "wCfeedTrack"]) {
+    const tr = $(id);
+    tr.addEventListener("animationiteration", () => { if (tr._pending) fillTicker(tr, tr._pending); });
+  }
+  function renderNames() {
+    const seen = new Set(), list = [];
+    for (const p of visible().reverse()) { const n = (p.name || "").trim(); if (n && !seen.has(n)) { seen.add(n); list.push(n); } }
+    const on = set.mode === "mosaic" && set.names && list.length > 0;
+    $("wNames").hidden = !on;
+    const was = $("wall").classList.contains("has-names");
+    $("wall").classList.toggle("has-names", on);
+    if (was !== on) layout = null;              // 跑馬燈出現／消失時，大合照重新排版
+    if (!on) { $("wNamesTrack").dataset.key = ""; return; }
+    ticker($("wNamesTrack"), list);
   }
 
   // ---------- 鏡頭巡覽 ----------
@@ -439,52 +425,30 @@
     const changed = (nq && nq.id) !== (cq && cq.id) || (nq && nq.text) !== (cq && cq.text) || nb.join("|") !== cBlocked.join("|");
     if ((nq && nq.id) !== (cq && cq.id)) { for (const el of cWords.values()) el.remove(); cWords.clear(); }
     cq = nq; cBlocked = nb;
-    if (changed && set.mode === "cloud") { scheduleCloud(); feedPos = 0; feedSig = ""; feedStep(); }
+    if (changed && set.mode === "cloud") { scheduleCloud(); feedStep(); }
   }
   function addAnswer(a, initial) {
     if (!a || answers.has(a.id) || typeof a.w !== "string") return;
     answers.set(a.id, { q: String(a.q), w: a.w.slice(0, 16), ts: Number(a.ts) || Date.now() });
-    if (cq && a.q === cq.id && set.mode === "cloud") { scheduleCloud(); if (!initial) feedNew = a.id, feedPos = 0; }
+    if (cq && a.q === cq.id && set.mode === "cloud") { scheduleCloud(); feedStep(); }
   }
 
-  // ---------- 最新回應輪播：文字雲下方輪流顯示最近的原始回答 ----------
-  let feedT = null, feedPos = 0, feedNew = "", feedSig = "";
+  // ---------- 最新回應跑馬燈：文字雲下方顯示最近的原始回答（包含被合併的說法） ----------
   function feedItems() {
     if (!cq) return [];
-    return [...answers.entries()]
-      .filter(([, a]) => a.q === cq.id && !window.PBWords.blockedBy(a.w, cBlocked))
-      .sort((x, y) => y[1].ts - x[1].ts).slice(0, 30)
-      .map(([id, a]) => ({ id, text: String(a.w).trim().replace(/\s+/g, " ").slice(0, 8) }));
+    return [...answers.values()]
+      .filter(a => a.q === cq.id && !window.PBWords.blockedBy(a.w, cBlocked))
+      .sort((x, y) => y.ts - x.ts).slice(0, 30)
+      .map(a => String(a.w).trim().replace(/\s+/g, " ").slice(0, 8));
   }
   function feedStep() {
-    const items = feedItems(), box = $("wCfeedList");
+    const items = set.mode === "cloud" ? feedItems() : [];
     $("wCfeed").hidden = !items.length;
-    if (!items.length) { box.textContent = ""; return; }
-    if (feedPos >= items.length) feedPos = 0;
-    // 一次顯示一組（總字數約 24 字、最多 5 則），下一輪換下一組
-    const group = []; let chars = 0;
-    for (let i = feedPos; i < items.length && group.length < 5; i++) {
-      const n = [...items[i].text].length + 2;
-      if (group.length && chars + n > 26) break;
-      group.push(items[i]); chars += n;
-    }
-    const sig = group.map(g => g.id).join(",");
-    feedPos += group.length;
-    if (sig === feedSig) return;
-    feedSig = sig;
-    box.classList.add("swap");
-    setTimeout(() => {
-      box.textContent = "";
-      for (const g of group) { const s = document.createElement("span"); s.textContent = g.text; if (g.id === feedNew) s.className = "new"; box.appendChild(s); }
-      box.classList.remove("swap");
-    }, 450);
+    if (!items.length) { $("wCfeedTrack").dataset.key = ""; return; }
+    ticker($("wCfeedTrack"), items);
   }
-  function feedRun(on) {
-    clearInterval(feedT); feedT = null;
-    if (!on) return;
-    feedPos = 0; feedSig = ""; feedStep();
-    feedT = setInterval(feedStep, 4500);
-  }
+  function feedRun(on) { if (on) feedStep(); }
+
   function removeAnswer(id) { if (answers.delete(id) && set.mode === "cloud") scheduleCloud(); }
   function scheduleCloud() { clearTimeout(cloudT); cloudT = setTimeout(renderCloud, 350); }
 
