@@ -39,11 +39,11 @@ window.PBStore = {
   async upload(p) {
     if (!ok) throw new Error(this.notReadyMsg);
     const ref = await addDoc(col, { img: p.img, name: p.name || "", ts: serverTimestamp() });
-    // 留存用原圖另存在 originals（大螢幕不讀這裡）。存不成功不影響來賓上傳（例如規則還沒開放）
+    // 留存用原圖另存在 originals（大螢幕不讀這裡），在背景上傳：
+    // 大螢幕的照片一存好就回報成功，不用等原圖（網路擁擠時來賓才不會以為失敗而重複上傳）
     if (p.hi || p.framed) {
-      try {
-        await setDoc(doc(db, "events", cfg.eventId, "originals", ref.id), { hi: p.hi || "", framed: p.framed || "", name: p.name || "", ts: serverTimestamp() });
-      } catch (e) { console.warn("高畫質原圖沒有存成功（請確認 Firestore 規則已開放 originals）", e); }
+      setDoc(doc(db, "events", cfg.eventId, "originals", ref.id), { hi: p.hi || "", framed: p.framed || "", name: p.name || "", ts: serverTimestamp() })
+        .catch(e => console.warn("高畫質原圖沒有存成功", e));
     }
   },
   // 控制台下載用：一次讀出全部照片（含留存用原圖）

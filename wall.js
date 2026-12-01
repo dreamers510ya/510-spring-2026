@@ -325,7 +325,12 @@
 
   // ---------- 新照片聚光 ----------
   const spotQ = []; let spotActive = false;
+  const SPOT_MAX = 4;      // 「歡迎入鏡」最多排 4 張：很多人同時上傳時只輪播最新的，較早的直接在大合照閃光標示，不會越排越久
   function runSpot() {
+    if (spotQ.length > SPOT_MAX) {
+      for (const id of spotQ.splice(0, spotQ.length - SPOT_MAX)) { freshIds.add(id); pendingNew.add(id); }
+      scheduleRender();
+    }
     if (spotActive || !spotQ.length) return;
     const p = photos.get(spotQ.shift());
     if (!p || hidden.has(p.id)) return runSpot();
