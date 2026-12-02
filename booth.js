@@ -243,7 +243,7 @@
     const q = c.cloudOpen ? qs.find(x => x.id === c.activeQ) : null;
     liveQ = q || null;
     $("qBanner").hidden = !liveQ;
-    if (liveQ) { $("qBannerText").textContent = liveQ.text; $("ansQ").textContent = liveQ.text; }
+    if (liveQ) { extraGlyphs(liveQ.text, "serif", 700); extraGlyphs(liveQ.text, "sans", 700); $("qBannerText").textContent = liveQ.text; $("ansQ").textContent = liveQ.text; }
     if (S.mode === "answer") renderAnswer();
   }
   function renderAnswer() {
@@ -319,10 +319,27 @@
     { id: "i-cloud", cat: "icon", name: "祥雲", src: "assets/stk_i-cloud.webp" },
     { id: "i-sparkle", cat: "icon", name: "金光", src: "assets/stk_i-sparkle.webp" }
   ];
+  // 網頁字型只預先下載畫面上固定會用到的字（開啟比較快）。
+  // 臨時出現的文字（自己寫的貼紙、現場提問題目）再另外下載那幾個字，掛在 "PB Serif Extra"／"PB Sans Extra" 名下補字。
+  const extraDone = new Set();
+  async function extraGlyphs(text, kind, weight) {
+    try {
+      const chars = [...new Set([...String(text || "")].filter(c => c.charCodeAt(0) > 127))].filter(c => !extraDone.has(kind + weight + c));
+      if (!chars.length || !window.FontFace) return;
+      chars.forEach(c => extraDone.add(kind + weight + c));
+      const fam = kind === "serif" ? "Noto+Serif+TC" : "Noto+Sans+TC";
+      const css = await (await fetch(`https://fonts.googleapis.com/css2?family=${fam}:wght@${weight}&text=${encodeURIComponent(chars.join(""))}`)).text();
+      const m = css.match(/url\((https:[^)]+)\)/);
+      if (!m) return;
+      const ff = new FontFace(kind === "serif" ? "PB Serif Extra" : "PB Sans Extra", `url(${m[1]})`, { weight: String(weight), unicodeRange: chars.map(c => "U+" + c.codePointAt(0).toString(16)).join(",") });
+      document.fonts.add(await ff.load());
+    } catch (e) {}
+  }
   // 文字貼紙：米白膠囊底、紅框、愛心、思源宋體紅字（比照美編做的吉祥話貼紙）
   async function textStickerSrc(text) {
+    await Promise.race([extraGlyphs(text, "serif", 900), sleep(3000)]);
     try { if (document.fonts && document.fonts.load) await Promise.race([document.fonts.load(`900 120px "Noto Serif TC"`, text), sleep(2500)]); } catch (e) {}
-    const FS = 120, H = 229, font = `900 ${FS}px "Noto Serif TC", "Songti TC", "PMingLiU", serif`;
+    const FS = 120, H = 229, font = `900 ${FS}px "Noto Serif TC", "PB Serif Extra", "Songti TC", "PMingLiU", serif`;
     const cv = document.createElement("canvas"), x = cv.getContext("2d");
     x.font = font;
     const tw = x.measureText(text).width, HEART = 96, GAP = 26, PADL = 70, PADR = 74;

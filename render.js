@@ -117,8 +117,8 @@
 
   // ---------- 相框 ----------
   const C = { red: "#b3122a", redDeep: "#7a0b1c", gold: "#e3b866", goldHi: "#f6e2ac", paper: "#fff8ec", ink: "#2b0a0f" };
-  const SERIF = '"Noto Serif TC", "Songti TC", "PMingLiU", serif';
-  const SANS = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+  const SERIF = '"Noto Serif TC", "PB Serif Extra", "Songti TC", "PMingLiU", serif';
+  const SANS = '"Noto Sans TC", "PB Sans Extra", "PingFang TC", "Microsoft JhengHei", sans-serif';
 
   function goldGrad(ctx, x0, y0, x1, y1) {
     const g = ctx.createLinearGradient(x0, y0, x1, y1);
